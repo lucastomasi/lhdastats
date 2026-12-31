@@ -4,12 +4,11 @@ import { formatCount } from "@/lib/format";
 
 type VoteState = {
   counts: Record<string, number>;
-  voted: number[];
 };
 
 const listeners = new Set<() => void>();
 const queued = new Set<number>();
-let cache: VoteState = { counts: {}, voted: [] };
+let cache: VoteState = { counts: {} };
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 
 function emit() {
@@ -23,10 +22,7 @@ async function flushVotes() {
   const response = await fetch(`/api/votes?ids=${ids.join(",")}`, { credentials: "same-origin" });
   if (!response.ok) return cache;
   const data = (await response.json()) as VoteState;
-  cache = {
-    counts: { ...cache.counts, ...data.counts },
-    voted: [...new Set([...cache.voted, ...data.voted])],
-  };
+  cache = { counts: { ...cache.counts, ...data.counts } };
   emit();
   return cache;
 }
@@ -45,7 +41,6 @@ export function VoteButton({ donationId }: { donationId: number }) {
   const [, setTick] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const voted = cache.voted.includes(donationId);
   const count = cache.counts[String(donationId)] ?? 0;
 
   useEffect(() => {
@@ -58,7 +53,7 @@ export function VoteButton({ donationId }: { donationId: number }) {
   }, [donationId]);
 
   async function vote() {
-    if (voted || busy) return;
+    if (busy) return;
     setBusy(true);
     setError("");
     try {
@@ -71,16 +66,10 @@ export function VoteButton({ donationId }: { donationId: number }) {
       const data = (await response.json()) as { votes?: number; error?: string };
       if (!response.ok) {
         setError(data.error ?? "No se pudo votar.");
-        if (response.status === 409) {
-          cache = { counts: { ...cache.counts, [String(donationId)]: data.votes ?? count }, voted: [...cache.voted, donationId] };
-          emit();
-          window.dispatchEvent(new Event("lhda-vote"));
-        }
         return;
       }
       cache = {
         counts: { ...cache.counts, [String(donationId)]: data.votes ?? count + 1 },
-        voted: [...cache.voted, donationId],
       };
       emit();
       window.dispatchEvent(new Event("lhda-vote"));
@@ -96,10 +85,10 @@ export function VoteButton({ donationId }: { donationId: number }) {
       <button
         type="button"
         onClick={() => void vote()}
-        disabled={voted || busy}
-        className={buttonClass(voted ? "outline" : "primary", "h-9 px-3 text-xs")}
+        disabled={busy}
+        className={buttonClass("primary", "h-9 px-3 text-xs")}
       >
-        {voted ? "Votada" : "Votar"} · {formatCount(count)}
+        Votar · {formatCount(count)}
       </button>
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
     </div>

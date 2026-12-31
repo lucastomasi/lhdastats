@@ -33,7 +33,7 @@ docker compose up -d --build
 - Sin ese volumen, los votos se pierden al recrear el contenedor.
 - No hace falta login ni `DATABASE_URL`.
 
-Cada visitante vota una vez por donación (cookie + IP hasheada) y hay un tope de 30 votos cada 10 minutos por IP.
+Cada clic suma un voto, también sobre la misma donación. Hay un tope de 30 votos cada 10 minutos por visitante.
 
 ## Local
 

@@ -48,19 +48,56 @@ function loadSecret() {
   return value;
 }
 
+function votesTableSql(database: VoteDb) {
+  const row = database.prepare(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'votes'`).get() as
+    | { sql: string }
+    | undefined;
+  return row?.sql ?? "";
+}
+
+function migrateVotesTable(database: VoteDb) {
+  const sql = votesTableSql(database);
+  const uniqueIp = database
+    .prepare(`SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'votes_donation_ip'`)
+    .get() as { name: string } | undefined;
+  const needsRebuild =
+    /PRIMARY KEY\s*\(\s*donation_id\s*,\s*visitor_id\s*\)/i.test(sql) || Boolean(uniqueIp);
+  if (!needsRebuild) return;
+
+  database.exec(`
+    BEGIN;
+    CREATE TABLE votes_repeatable (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      donation_id INTEGER NOT NULL,
+      visitor_id TEXT NOT NULL,
+      ip_hash TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    INSERT INTO votes_repeatable (donation_id, visitor_id, ip_hash, created_at)
+      SELECT donation_id, visitor_id, ip_hash, created_at FROM votes;
+    DROP TABLE votes;
+    ALTER TABLE votes_repeatable RENAME TO votes;
+    COMMIT;
+  `);
+}
+
 export function openVotesDb(path = votesDbPath()): VoteDb {
   mkdirSync(dirname(path), { recursive: true });
   const database = new DatabaseSync(path);
   database.exec(`
     CREATE TABLE IF NOT EXISTS votes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
       donation_id INTEGER NOT NULL,
       visitor_id TEXT NOT NULL,
       ip_hash TEXT NOT NULL,
-      created_at TEXT NOT NULL,
-      PRIMARY KEY (donation_id, visitor_id)
+      created_at TEXT NOT NULL
     );
-    CREATE UNIQUE INDEX IF NOT EXISTS votes_donation_ip ON votes (donation_id, ip_hash);
+  `);
+  migrateVotesTable(database);
+  database.exec(`
+    CREATE INDEX IF NOT EXISTS votes_donation ON votes (donation_id);
     CREATE INDEX IF NOT EXISTS votes_ip_time ON votes (ip_hash, created_at);
+    CREATE INDEX IF NOT EXISTS votes_visitor_time ON votes (visitor_id, created_at);
     CREATE INDEX IF NOT EXISTS votes_created ON votes (created_at);
   `);
   return database;
@@ -149,18 +186,6 @@ export function voteCounts(ids: number[]) {
   return counts;
 }
 
-export function votedIds(visitorId: string | null, ipHash: string, ids: number[]) {
-  if (!visitorId || ids.length === 0) return [] as number[];
-  const placeholders = ids.map(() => "?").join(",");
-  const rows = database()
-    .prepare(
-      `SELECT DISTINCT donation_id AS id FROM votes
-       WHERE donation_id IN (${placeholders}) AND (visitor_id = ? OR ip_hash = ?)`,
-    )
-    .all(...ids, visitorId, ipHash) as { id: number }[];
-  return rows.map((row) => Number(row.id));
-}
-
 export function ranking(period: VotePeriod, limit = RANKING_LIMIT): RankingRow[] {
   const rows = database()
     .prepare(`SELECT donation_id AS id, COUNT(*) AS votes FROM votes GROUP BY donation_id ORDER BY votes DESC, donation_id DESC`)
@@ -196,26 +221,15 @@ export function castVote(request: Request, donationId: number): VoteResult {
   const now = Date.now();
   const since = new Date(now - RATE_WINDOW_MS).toISOString();
   const recent = database()
-    .prepare(`SELECT COUNT(*) AS n FROM votes WHERE ip_hash = ? AND created_at >= ?`)
-    .get(ipHash, since) as { n: number };
+    .prepare(`SELECT COUNT(*) AS n FROM votes WHERE created_at >= ? AND (visitor_id = ? OR ip_hash = ?)`)
+    .get(since, visitorId, ipHash) as { n: number };
   if (Number(recent.n) >= RATE_MAX) {
     return { ok: false, status: 429, error: "Demasiados votos. Probá de nuevo en un rato.", visitorId, setCookie };
   }
 
-  const already = database()
-    .prepare(`SELECT 1 AS ok FROM votes WHERE donation_id = ? AND (visitor_id = ? OR ip_hash = ?)`)
-    .get(donationId, visitorId, ipHash) as { ok: number } | undefined;
-  if (already) {
-    return { ok: false, status: 409, error: "Ya votaste esta donación.", visitorId, setCookie };
-  }
-
-  try {
-    database()
-      .prepare(`INSERT INTO votes (donation_id, visitor_id, ip_hash, created_at) VALUES (?, ?, ?, ?)`)
-      .run(donationId, visitorId, ipHash, new Date(now).toISOString());
-  } catch {
-    return { ok: false, status: 409, error: "Ya votaste esta donación.", visitorId, setCookie };
-  }
+  database()
+    .prepare(`INSERT INTO votes (donation_id, visitor_id, ip_hash, created_at) VALUES (?, ?, ?, ?)`)
+    .run(donationId, visitorId, ipHash, new Date(now).toISOString());
 
   const votes = voteCounts([donationId])[String(donationId)] ?? 1;
   return { ok: true, donationId, votes, visitorId, setCookie };
@@ -224,11 +238,9 @@ export function castVote(request: Request, donationId: number): VoteResult {
 export function voteState(request: Request, ids: number[]) {
   const existing = readVisitorId(request);
   const visitorId = existing ?? newVisitorId();
-  const ipHash = hashIp(clientIp(request));
   return {
     visitorId,
     setCookie: !existing,
     counts: voteCounts(ids),
-    voted: votedIds(visitorId, ipHash, ids),
   };
 }

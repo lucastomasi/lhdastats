@@ -50,7 +50,7 @@ export function VoteRankingSection({ months }: { months: MonthOption[] }) {
         <p className="text-xs font-semibold tracking-widest text-primary uppercase">Votos</p>
         <h2 className="text-3xl tracking-tight">La mejor donación</h2>
         <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-          Un voto por donación y por visitante, sin cuenta. El ranking muestra las más votadas, con donante, monto,
+          Cada clic suma un voto, sin cuenta. El ranking muestra las más votadas, con donante, monto,
           mensaje y cantidad de votos. Las de mensaje privado siguen mostrando ** Mensaje privado **.
         </p>
       </div>

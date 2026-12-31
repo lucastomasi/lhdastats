@@ -21,7 +21,7 @@ export const Route = createFileRoute("/api/votes")({
       GET: async ({ request }) => {
         const state = voteState(request, parseIds(new URL(request.url)));
         return json(
-          { counts: state.counts, voted: state.voted },
+          { counts: state.counts },
           200,
           state.setCookie ? visitorCookie(state.visitorId) : undefined,
         );

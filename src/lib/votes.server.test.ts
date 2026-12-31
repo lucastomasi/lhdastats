@@ -17,7 +17,7 @@ async function vote(donationId: number, cookie: string, ip: string) {
   return { status: response.status, body };
 }
 
-test("vote API allows one vote per donation per visitor and hashed IP", async (t) => {
+test("vote API lets the same visitor vote the same donation again", async (t) => {
   const health = await fetch(`${base}/api/votes/ranking?period=todo`).catch(() => null);
   if (!health?.ok) {
     t.skip("vote API is not running");
@@ -25,18 +25,16 @@ test("vote API allows one vote per donation per visitor and hashed IP", async (t
   }
 
   const stamp = Date.now().toString(36);
-  const first = await vote(2037913, `visitor_${stamp}_aaaa`, "198.51.100.10");
+  const cookie = `visitor_${stamp}_aaaa`;
+  const ip = "198.51.100.10";
+  const first = await vote(2037913, cookie, ip);
   assert.equal(first.status, 200);
-  assert.ok((first.body.votes ?? 0) >= 1);
+  const again = await vote(2037913, cookie, ip);
+  assert.equal(again.status, 200);
+  assert.equal(again.body.votes, (first.body.votes ?? 0) + 1);
 
-  const again = await vote(2037913, `visitor_${stamp}_aaaa`, "198.51.100.10");
-  assert.equal(again.status, 409);
-
-  const sameIp = await vote(2037913, `visitor_${stamp}_bbbb`, "198.51.100.10");
-  assert.equal(sameIp.status, 409);
-
-  const other = await vote(2037913, `visitor_${stamp}_cccc`, "198.51.100.11");
-  assert.equal(other.status, 200);
+  const sameIp = await vote(2037913, `visitor_${stamp}_bbbb`, ip);
+  assert.equal(sameIp.status, 200);
 
   const missing = await vote(1, `visitor_${stamp}_dddd`, "198.51.100.12");
   assert.equal(missing.status, 404);
@@ -46,7 +44,7 @@ test("vote API allows one vote per donation per visitor and hashed IP", async (t
   const data = (await ranking.json()) as { rows: { id: number; votes: number; privado: boolean; mensaje: string }[] };
   const row = data.rows.find((item) => item.id === 2037913);
   assert.ok(row);
-  assert.ok((row?.votes ?? 0) >= 2);
+  assert.ok((row?.votes ?? 0) >= 3);
 
   const privateVote = await vote(2035525, `visitor_${stamp}_eeee`, "198.51.100.13");
   assert.equal(privateVote.status, 200);
