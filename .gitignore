@@ -15,3 +15,5 @@ attachments
 
 .grok/*
 !.grok/app-env.json
+scripts/ceneka/.work
+scripts/ceneka/__pycache__

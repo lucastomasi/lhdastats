@@ -1,8 +1,19 @@
 # Donaciones de Los Herederos de Alberdi
 
-Archivo público de [ceneka.net/losherederosdealberdi](https://ceneka.net/losherederosdealberdi): ~40.655 donaciones, totales sin devoluciones, nube de palabras, fichas de donantes, palancoins (Streamlabs) y regalos de Kick por separado.
+Archivo público de [ceneka.net/losherederosdealberdi](https://ceneka.net/losherederosdealberdi): ~49.100 donaciones, totales sin devoluciones, nube de palabras, fichas de donantes, palancoins (Streamlabs) y regalos de Kick por separado.
 
 El sitio lee JSON estático (`data/donations.json` + `data/refunds.json`). **No hace falta ninguna variable de entorno** para el sitio público: el login queda apagado (`VITE_AUTH_ENABLED=false`).
+
+## Actualizar el archivo
+
+Las donaciones salen del listado público de Ceneka. Para traer las nuevas:
+
+```bash
+python3 scripts/ceneka/scrape.py
+python3 scripts/ceneka/merge.py
+```
+
+`scrape.py` pide `https://ceneka.net/mp/apis/listarDonaciones.php?u=LosHerederosDeAlberdi&p={page}&limit=50` desde `p=0` (más recientes primero) hasta solaparse con el archivo actual, y vuelve a pedir la página 0 al final. `merge.py` agrega solo ids nuevos, deja intactas las filas anteriores y recalcula totales. Después hay que reconstruir el sitio.
 
 Este repo es **Vite + TanStack Start** (Nitro, preset `vercel`). No es Next.js: no uses `next build`. El comando de producción es `npm run build`.
 
