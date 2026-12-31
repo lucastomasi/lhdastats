@@ -179,6 +179,7 @@ export type ListSearch = {
   donor?: string;
   sort?: SortKey;
   page?: number;
+  vpage?: number;
   min?: number;
   max?: number;
   minusd?: number;
@@ -486,6 +487,7 @@ export type DonorChoice = {
 };
 
 export const PAGE_SIZE = 40;
+export const VOTE_PAGE_SIZE = 50;
 
 export const SORTS: SortKey[] = ["reciente", "antigua", "mayor", "menor", "donante", "aporte"];
 
@@ -603,6 +605,7 @@ export function parseListSearch(raw: Record<string, unknown>): ListSearch {
     donor: clip(str(raw.donor), 160),
     sort: sortOf(str(raw.sort)),
     page: pageOf(raw.page),
+    vpage: pageOf(raw.vpage),
     from: dateOf(raw.from),
     to: dateOf(raw.to),
     when: whenOf(raw.when),
@@ -971,6 +974,7 @@ export const EMPTY_SEARCH: ListSearch = {
   donor: "",
   sort: "reciente",
   page: 1,
+  vpage: 1,
   from: "",
   to: "",
   when: "",

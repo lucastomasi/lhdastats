@@ -4,17 +4,20 @@ import { DRILL_KINDS, parseConcentration, parseFilters, parseScope, scopeFrom, t
 export const getArchivePage = createServerFn({ method: "GET" })
   .validator((input: unknown) => {
     const scope = parseScope(input);
+    const raw = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+    const votePage = Number(raw.vpage);
     return {
       filters: parseFilters(input),
       scope,
       concentration: parseConcentration(input, scope),
+      votePage: Number.isFinite(votePage) && votePage > 0 ? Math.min(Math.floor(votePage), 100_000) : 1,
     };
   })
   .handler(async ({ data }) => {
     const { homePayload } = await import("./donations.server");
     const { statsFor } = await import("./stats.server");
     const [page, stats] = await Promise.all([
-      homePayload(data.filters, data.concentration),
+      homePayload(data.filters, data.concentration, data.votePage),
       statsFor(data.scope),
     ]);
     return { ...page, stats, scope: data.scope };

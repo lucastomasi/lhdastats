@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { buttonClass } from "@/components/ui";
+import { useEffect, useRef, useState } from "react";
 import { formatCount } from "@/lib/format";
 
 type VoteState = {
@@ -37,10 +36,53 @@ function loadVotes(id: number) {
   }
 }
 
-export function VoteButton({ donationId }: { donationId: number }) {
+function burstConfetti(origin: DOMRect) {
+  const layer = document.createElement("div");
+  layer.className = "vote-confetti";
+  const colors = ["#e4c27a", "#f6efe2", "#c8963e", "#fff6dc", "#d7d2c8"];
+  for (let i = 0; i < 18; i += 1) {
+    const bit = document.createElement("i");
+    bit.style.left = `${origin.left + origin.width / 2 + (Math.random() * 80 - 40)}px`;
+    bit.style.top = `${origin.top}px`;
+    bit.style.background = colors[i % colors.length] ?? "#e4c27a";
+    bit.style.animationDelay = `${Math.random() * 120}ms`;
+    layer.appendChild(bit);
+  }
+  document.body.appendChild(layer);
+  window.setTimeout(() => layer.remove(), 1100);
+}
+
+function AnimatedCount({ value }: { value: number }) {
+  const [shown, setShown] = useState(value);
+  const previous = useRef(value);
+
+  useEffect(() => {
+    const from = previous.current;
+    previous.current = value;
+    if (from === value) {
+      setShown(value);
+      return;
+    }
+    const start = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / 420);
+      setShown(Math.round(from + (value - from) * t));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [value]);
+
+  return <span className={shown !== value ? "vote-count is-pop" : "vote-count"}>{formatCount(shown)}</span>;
+}
+
+export function VoteButton({ donationId, showCount = true }: { donationId: number; showCount?: boolean }) {
   const [, setTick] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [shine, setShine] = useState(false);
   const [error, setError] = useState("");
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const count = cache.counts[String(donationId)] ?? 0;
 
   useEffect(() => {
@@ -72,6 +114,9 @@ export function VoteButton({ donationId }: { donationId: number }) {
         counts: { ...cache.counts, [String(donationId)]: data.votes ?? count + 1 },
       };
       emit();
+      setShine(true);
+      window.setTimeout(() => setShine(false), 720);
+      if (buttonRef.current) burstConfetti(buttonRef.current.getBoundingClientRect());
       window.dispatchEvent(new Event("lhda-vote"));
     } catch {
       setError("No se pudo votar.");
@@ -82,15 +127,24 @@ export function VoteButton({ donationId }: { donationId: number }) {
 
   return (
     <div className="flex flex-col items-start gap-1">
-      <button
-        type="button"
-        onClick={() => void vote()}
-        disabled={busy}
-        className={buttonClass("primary", "h-9 px-3 text-xs")}
-      >
-        Votar · {formatCount(count)}
-      </button>
-      {error ? <p className="text-xs text-destructive">{error}</p> : null}
+      <div className="flex items-center gap-2">
+        <button
+          ref={buttonRef}
+          type="button"
+          onClick={() => void vote()}
+          disabled={busy}
+          className={shine ? "vote-gold-btn is-shining" : "vote-gold-btn"}
+        >
+          <span className="vote-shine" />
+          Votar
+        </button>
+        {showCount ? (
+          <span className="text-sm">
+            <AnimatedCount value={count} /> {count === 1 ? "voto" : "votos"}
+          </span>
+        ) : null}
+      </div>
+      {error ? <p className="text-xs text-red-300">{error}</p> : null}
     </div>
   );
 }

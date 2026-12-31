@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   PAGE_SIZE,
+  VOTE_PAGE_SIZE,
   parseConcentration,
   parseFilters,
   readDonorName,
@@ -749,17 +750,17 @@ function select(filters: Filters) {
   return { matched, ars, usd };
 }
 
-function paginate(filters: Filters): PageResult {
+function paginate(filters: Filters, pageSize = PAGE_SIZE, pageNumber = filters.page): PageResult {
   const { matched, ars, usd } = select(filters);
   const total = matched.length;
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-  const page = Math.min(filters.page, pages);
-  const start = (page - 1) * PAGE_SIZE;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(Math.max(1, pageNumber), pages);
+  const start = (page - 1) * pageSize;
   return {
     total,
     pages,
     page,
-    rows: matched.slice(start, start + PAGE_SIZE).map(toPublic),
+    rows: matched.slice(start, start + pageSize).map(toPublic),
     ars,
     usd,
   };
@@ -998,11 +999,13 @@ export function concentrate(params: ConcentrationParams): ConcentrationReport {
   };
 }
 
-export function homePayload(filters: Filters, concentration?: ConcentrationParams) {
+export function homePayload(filters: Filters, concentration?: ConcentrationParams, votePage = 1) {
   const result = paginate(filters);
+  const votes = paginate(filters, VOTE_PAGE_SIZE, votePage);
   return {
     meta: ensure().meta,
     result,
+    votes,
     filters: { ...filters, page: result.page },
     concentration: concentrate(concentration ?? parseConcentration({})),
     ...context(),

@@ -2,6 +2,7 @@ import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { ArchiveDetails, KickBanner, LedgerBoards, PodcastShelf, RefundNote, SiteFooter } from "@/components/archive-view";
 import { ConcentrationBoard } from "@/components/concentration-board";
 import { BrowserSkeleton, DonationBrowser } from "@/components/donation-browser";
+import { VoteCatalog } from "@/components/vote-catalog";
 import { VoteRankingSection } from "@/components/vote-ranking";
 import {
   BracketsSection,
@@ -48,6 +49,7 @@ const NAV = [
   ["tiempo", "Período"],
   ["ranking", "Ranking"],
   ["mejor", "Mejor donación"],
+  ["votar", "Votar"],
   ["lenguaje", "Palabras"],
   ["youtube", "YouTube y links"],
   ["menciones", "Menciones"],
@@ -58,7 +60,7 @@ const NAV = [
 ] as const;
 
 function Home() {
-  const { meta, result, filters, podcast, kick, months, donors, sites, lastDay, concentration, stats, scope } =
+  const { meta, result, votes, filters, podcast, kick, months, donors, sites, lastDay, concentration, stats, scope } =
     Route.useLoaderData();
   const search = Route.useSearch();
   const scopeSearch = scopeToSearch(scope);
@@ -103,6 +105,7 @@ function Home() {
         <PeriodSection stats={stats} />
         <RankingSection stats={stats} />
         <VoteRankingSection months={months} />
+        <VoteCatalog filters={filters} result={votes} search={search} />
         <WordsSection stats={stats} />
         <LinksSection stats={stats} />
         <MentionsSection stats={stats} />
