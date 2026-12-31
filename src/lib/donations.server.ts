@@ -157,6 +157,11 @@ export function periodOf(label: string): { key: string; label: string } {
   return { key: "otras", label: "Otras" };
 }
 
+export function donationById(id: number): Donation | null {
+  const row = ensure().rows.find((item) => item.id === id);
+  return row ? toPublic(row) : null;
+}
+
 export function toPublic(row: IndexedDonation): Donation {
   return {
     id: row.id,

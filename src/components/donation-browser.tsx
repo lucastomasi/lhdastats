@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { MessageText } from "@/components/message-text";
+import { VoteButton } from "@/components/vote-button";
 import { Badge, buttonClass, fieldClass } from "@/components/ui";
 import {
   PAGE_SIZE,
@@ -395,6 +396,7 @@ export function DonationBrowser({
                 <p className="text-xs text-muted-foreground">
                   {formatWhen(row.fecha_aprox)} · {row.fecha_relativa}
                 </p>
+                <VoteButton donationId={row.id} />
               </li>
             ))}
           </ul>
@@ -408,6 +410,7 @@ export function DonationBrowser({
                   <th className="px-4 py-3 font-medium">Mensaje</th>
                   <th className="px-4 py-3 text-right font-medium">Pesos</th>
                   <th className="px-4 py-3 text-right font-medium">Dólares</th>
+                  <th className="px-4 py-3 text-right font-medium">Voto</th>
                 </tr>
               </thead>
               <tbody>
@@ -430,6 +433,9 @@ export function DonationBrowser({
                     </td>
                     <td className="px-4 py-3 align-top text-right">
                       <Amount row={row} usd />
+                    </td>
+                    <td className="px-4 py-3 align-top text-right">
+                      <VoteButton donationId={row.id} />
                     </td>
                   </tr>
                 ))}

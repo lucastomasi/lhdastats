@@ -2,6 +2,7 @@ import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { ArchiveDetails, KickBanner, LedgerBoards, PodcastShelf, RefundNote, SiteFooter } from "@/components/archive-view";
 import { ConcentrationBoard } from "@/components/concentration-board";
 import { BrowserSkeleton, DonationBrowser } from "@/components/donation-browser";
+import { VoteRankingSection } from "@/components/vote-ranking";
 import {
   BracketsSection,
   ConductSection,
@@ -46,6 +47,7 @@ const NAV = [
   ["conducta", "Conducta"],
   ["tiempo", "Período"],
   ["ranking", "Ranking"],
+  ["mejor", "Mejor donación"],
   ["lenguaje", "Palabras"],
   ["youtube", "YouTube y links"],
   ["menciones", "Menciones"],
@@ -100,6 +102,7 @@ function Home() {
         <ConductSection stats={stats} />
         <PeriodSection stats={stats} />
         <RankingSection stats={stats} />
+        <VoteRankingSection months={months} />
         <WordsSection stats={stats} />
         <LinksSection stats={stats} />
         <MentionsSection stats={stats} />

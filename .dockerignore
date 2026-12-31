@@ -1,0 +1,11 @@
+node_modules
+.git
+.vercel
+.output
+.nitro
+.tanstack
+.data
+screenshots
+*.log
+.env
+.env.*

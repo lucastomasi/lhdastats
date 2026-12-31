@@ -11,7 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiExportRouteImport } from './routes/api/export'
+import { Route as ApiVotesRouteImport } from './routes/api/votes'
 import { Route as DonanteNombreRouteImport } from './routes/donante/$nombre'
+import { Route as ApiVotesRankingRouteImport } from './routes/api/votes.ranking'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -23,39 +25,72 @@ const ApiExportRoute = ApiExportRouteImport.update({
   path: '/api/export',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiVotesRoute = ApiVotesRouteImport.update({
+  id: '/api/votes',
+  path: '/api/votes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DonanteNombreRoute = DonanteNombreRouteImport.update({
   id: '/donante/$nombre',
   path: '/donante/$nombre',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiVotesRankingRoute = ApiVotesRankingRouteImport.update({
+  id: '/ranking',
+  path: '/ranking',
+  getParentRoute: () => ApiVotesRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/export': typeof ApiExportRoute
+  '/api/votes': typeof ApiVotesRouteWithChildren
   '/donante/$nombre': typeof DonanteNombreRoute
+  '/api/votes/ranking': typeof ApiVotesRankingRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/export': typeof ApiExportRoute
+  '/api/votes': typeof ApiVotesRouteWithChildren
   '/donante/$nombre': typeof DonanteNombreRoute
+  '/api/votes/ranking': typeof ApiVotesRankingRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/export': typeof ApiExportRoute
+  '/api/votes': typeof ApiVotesRouteWithChildren
   '/donante/$nombre': typeof DonanteNombreRoute
+  '/api/votes/ranking': typeof ApiVotesRankingRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/export' | '/donante/$nombre'
+  fullPaths:
+    | '/'
+    | '/api/export'
+    | '/api/votes'
+    | '/donante/$nombre'
+    | '/api/votes/ranking'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/export' | '/donante/$nombre'
-  id: '__root__' | '/' | '/api/export' | '/donante/$nombre'
+  to:
+    | '/'
+    | '/api/export'
+    | '/api/votes'
+    | '/donante/$nombre'
+    | '/api/votes/ranking'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/export'
+    | '/api/votes'
+    | '/donante/$nombre'
+    | '/api/votes/ranking'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiExportRoute: typeof ApiExportRoute
+  ApiVotesRoute: typeof ApiVotesRouteWithChildren
   DonanteNombreRoute: typeof DonanteNombreRoute
 }
 
@@ -75,6 +110,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiExportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/votes': {
+      id: '/api/votes'
+      path: '/api/votes'
+      fullPath: '/api/votes'
+      preLoaderRoute: typeof ApiVotesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/donante/$nombre': {
       id: '/donante/$nombre'
       path: '/donante/$nombre'
@@ -82,12 +124,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DonanteNombreRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/votes/ranking': {
+      id: '/api/votes/ranking'
+      path: '/ranking'
+      fullPath: '/api/votes/ranking'
+      preLoaderRoute: typeof ApiVotesRankingRouteImport
+      parentRoute: typeof ApiVotesRoute
+    }
   }
 }
+
+interface ApiVotesRouteChildren {
+  ApiVotesRankingRoute: typeof ApiVotesRankingRoute
+}
+
+const ApiVotesRouteChildren: ApiVotesRouteChildren = {
+  ApiVotesRankingRoute: ApiVotesRankingRoute,
+}
+
+const ApiVotesRouteWithChildren = ApiVotesRoute._addFileChildren(
+  ApiVotesRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiExportRoute: ApiExportRoute,
+  ApiVotesRoute: ApiVotesRouteWithChildren,
   DonanteNombreRoute: DonanteNombreRoute,
 }
 export const routeTree = rootRouteImport

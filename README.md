@@ -15,7 +15,23 @@ python3 scripts/ceneka/merge.py
 
 `scrape.py` pide `https://ceneka.net/mp/apis/listarDonaciones.php?u=LosHerederosDeAlberdi&p={page}&limit=50` desde `p=0` (más recientes primero) hasta solaparse con el archivo actual, y vuelve a pedir la página 0 al final. `merge.py` agrega solo ids nuevos, deja intactas las filas anteriores y recalcula totales. Después hay que reconstruir el sitio.
 
-Este repo es **Vite + TanStack Start** (Nitro, preset `vercel`). No es Next.js: no uses `next build`. El comando de producción es `npm run build`.
+Este repo es **Vite + TanStack Start** (Nitro). No es Next.js: no uses `next build`. El comando de producción es `npm run build`. En el VPS el preset es `node-server` (`NITRO_PRESET=node-server`).
+
+## VPS (Docker)
+
+Los votos de «la mejor donación» se guardan en SQLite, no en el JSON del archivo.
+
+```bash
+docker compose up -d --build
+```
+
+- El servicio escucha en el puerto `8080`.
+- El volumen `votes-data` se monta en `/data`.
+- Ahí viven `votes.sqlite` y `vote-secret` (`VOTES_DB_PATH=/data/votes.sqlite`).
+- Sin ese volumen, los votos se pierden al recrear el contenedor.
+- No hace falta login ni `DATABASE_URL`.
+
+Cada visitante vota una vez por donación (cookie + IP hasheada) y hay un tope de 30 votos cada 10 minutos por IP.
 
 ## Local
 
@@ -72,7 +88,8 @@ El draft de Origin de esta conversación es git privado de Cursor. **Vercel no s
 
 ## Limitaciones
 
-- `data/donations.json` ~12 MB. El build no lo mete en el bundle de JS: se copia al serverless y se parsea una vez por instancia (en memoria).
+- `data/donations.json` ~15 MB. El build no lo mete en el bundle de JS: se copia junto al servidor y se parsea una vez por instancia (en memoria).
+- Los votos no van en ese JSON: el contenedor los escribe en el volumen `/data`.
 - Hobby de Vercel: cold start + parseo del JSON tiene que entrar en el timeout de la función (suele alcanzar; el CSV completo de ~40k filas es lo más pesado).
 - Kick se consulta en runtime con timeout de 4 s; si falla, el archivo igual carga.
 ## Parámetros de URL (home)

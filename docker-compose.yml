@@ -1,0 +1,14 @@
+services:
+  lhdastats:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      VITE_AUTH_ENABLED: "false"
+      VOTES_DB_PATH: /data/votes.sqlite
+    volumes:
+      - votes-data:/data
+    restart: unless-stopped
+
+volumes:
+  votes-data:

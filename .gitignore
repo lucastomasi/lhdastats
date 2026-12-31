@@ -17,3 +17,6 @@ attachments
 !.grok/app-env.json
 scripts/ceneka/.work
 scripts/ceneka/__pycache__
+.data
+data/votes.sqlite
+data/vote-secret
