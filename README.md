@@ -26,8 +26,10 @@ docker compose up -d --build
 ```
 
 - El servicio escucha en el puerto `8080`.
-- El volumen `votes-data` se monta en `/data`.
-- Ahí viven `votes.sqlite` y `vote-secret` (`VOTES_DB_PATH=/data/votes.sqlite`).
+- El volumen persistente se monta en `/var/lib/lhdastats`.
+- La base se lee de `SQLITE_DB_PATH` (`/var/lib/lhdastats/lhdastats.sqlite` en el VPS).
+- En desarrollo, si esa variable no está, se usa `.data/lhdastats.sqlite`.
+- `vote-secret` queda en el mismo directorio que la base.
 - Sin ese volumen, los votos se pierden al recrear el contenedor.
 - No hace falta login ni `DATABASE_URL`.
 
@@ -89,7 +91,7 @@ El draft de Origin de esta conversación es git privado de Cursor. **Vercel no s
 ## Limitaciones
 
 - `data/donations.json` ~15 MB. El build no lo mete en el bundle de JS: se copia junto al servidor y se parsea una vez por instancia (en memoria).
-- Los votos no van en ese JSON: el contenedor los escribe en el volumen `/data`.
+- Los votos no van en ese JSON: el contenedor los escribe en `SQLITE_DB_PATH`.
 - Hobby de Vercel: cold start + parseo del JSON tiene que entrar en el timeout de la función (suele alcanzar; el CSV completo de ~40k filas es lo más pesado).
 - Kick se consulta en runtime con timeout de 4 s; si falla, el archivo igual carga.
 ## Parámetros de URL (home)

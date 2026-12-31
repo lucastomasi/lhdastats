@@ -5,10 +5,7 @@ services:
       - "8080:8080"
     environment:
       VITE_AUTH_ENABLED: "false"
-      VOTES_DB_PATH: /data/votes.sqlite
+      SQLITE_DB_PATH: /var/lib/lhdastats/lhdastats.sqlite
     volumes:
-      - votes-data:/data
+      - /var/lib/lhdastats:/var/lib/lhdastats
     restart: unless-stopped
-
-volumes:
-  votes-data:

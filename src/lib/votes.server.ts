@@ -29,7 +29,7 @@ let db: VoteDb | null = null;
 let secret = "";
 
 export function votesDbPath() {
-  return process.env.VOTES_DB_PATH?.trim() || join(process.cwd(), ".data", "votes.sqlite");
+  return process.env.SQLITE_DB_PATH?.trim() || join(process.cwd(), ".data", "lhdastats.sqlite");
 }
 
 function secretPath() {
